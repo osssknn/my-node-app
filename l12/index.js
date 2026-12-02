@@ -1,20 +1,32 @@
-const http = require('http'); 
-const number = 15;
-function arctan(x, terms) {
-    let sum = 0; 
-    let sign = 1;
-    let power =  x;
-    for (let i = 0; i < terms; i++) {
-        sum += sign * power / (2 * i + 1);
-        sign *= -1;
-        power *= x * x;
 const http = require('http');
 const EventEmitter = require('events');
 const logger = require('./logger');
 const orderHandler = require('./orderHandler');
-const userTracker = require('./userTracker');
 
-// Задание 1: Класс AppServer
+// === Задание 1: число Пи по формуле Мачина ===
+const number = 15;
+
+function arctan(x, terms) {
+    let sum = 0;
+    let sign = 1;
+    let power = x;
+    for (let i = 0; i < terms; i++) {
+        sum += sign * power / (2 * i + 1);
+        sign *= -1;
+        power *= x * x;
+    }
+    return sum;
+}
+
+function PIII(decimals) {
+    const terms = 20;
+    const pi = 16 * arctan(1 / 5, terms) - 4 * arctan(1 / 239, terms);
+    return pi.toFixed(decimals);
+}
+
+const piValue = PIII(number);
+
+// === Задание 2,3: Event-Driven сервер ===
 class AppServer extends EventEmitter {
     constructor() {
         super();
@@ -23,10 +35,8 @@ class AppServer extends EventEmitter {
 
     start(port) {
         this.server = http.createServer((req, res) => {
-            // Генерируем событие при запросе
             this.emit('request:received', { url: req.url, method: req.method });
 
-            // Задание 3: Эндпоинт для заказа
             if (req.method === 'GET' && req.url.startsWith('/order/')) {
                 const orderId = req.url.split('/')[2];
                 orderHandler.processOrder(orderId);
@@ -35,9 +45,9 @@ class AppServer extends EventEmitter {
                 return;
             }
 
-            // Обычный ответ
-            res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
-            res.end('Hello from Event-Driven Server!');
+            // Главная страница с ФИО, группой и числом Пи (обратные кавычки!)
+            res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+            res.end(`<h1>Осокин Никита</h1><p>478</p><p>Ответ: ${piValue}</p>`);
         });
 
         this.server.listen(port, () => {
@@ -52,25 +62,13 @@ class AppServer extends EventEmitter {
             });
         }
     }
-    return sum;
 }
-function PIII(decimals) {
-    const terms = 20;
-    const pi = 16 * arctan(1/5, terms) - 4 * arctan(1/239, terms);
-    return pi.toFixed(decimals);
-}
- const piValue = PIII(number);
-const server = http.createServer((req, res) => { 
-res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); 
-res.end('<h1>Осокин Никита</h1><p>478</p><p>Ответ: ${piValue}</p>'); 
 
 // Инициализация
 const app = new AppServer();
 
-// Задание 2: Подключаем логгер
 logger.setupLogger(app);
 
-// Подписываемся на события для вывода в консоль
 app.on('server:started', (port) => {
     console.log(`Сервер запущен на порту ${port}`);
 });
@@ -82,15 +80,10 @@ app.on('request:received', (data) => {
 app.on('server:stopped', () => {
     console.log('Сервер остановлен');
 });
-const PORT = 3000; 
-server.listen(PORT, () => { 
-console.log(`Сервер запущен на http://localhost:${PORT}`); 
-});
 
-// Запуск
-app.start(3000);
+const PORT = 3000;
+app.start(PORT);
 
-// Эмуляция остановки через 10 секунд (исправленный синтаксис)
 setTimeout(() => {
     app.stop();
 }, 10000);
